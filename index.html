@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkyCast - Weather Forecast Viewer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      min-height: 100vh;
+      padding: 32px 16px;
+      background: linear-gradient(160deg, #1e3c72, #2a5298 50%, #5b9bd5);
+      color: #fff;
+    }
+
+    main { max-width: 850px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; }
+    h1 { font-size: 2.5rem; }
+
+    form { display: flex; gap: 8px; max-width: 480px; margin: 0 auto; }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #ffb703;
+      color: #1b1b1b;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { background: #fb8500; }
+
+    #message {
+      text-align: center;
+      min-height: 24px;
+      margin: 12px 0;
+      color: #ffe08a;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      text-align: center;
+    }
+
+    #current { padding: 24px; margin-bottom: 24px; }
+    .big-icon { font-size: 4rem; }
+    .big-temp { font-size: 3.5rem; font-weight: bold; }
+
+    .details {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      margin-top: 16px;
+    }
+
+    #unitBtn { margin-top: 16px; padding: 8px 16px; }
+
+    #forecast-title { margin-bottom: 12px; }
+
+    #forecast {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 12px;
+    }
+
+    .day { padding: 16px; transition: transform 0.2s; }
+    .day:hover { transform: translateY(-6px); }
+    .day .icon { font-size: 2.2rem; margin: 8px 0; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>🌤️ SkyCast</h1>
+      <p>Your 5-day weather forecast (sample data)</p>
+    </header>
+
+    <form id="searchForm">
+      <input type="text" id="cityInput" list="cityList"
+             placeholder="Enter city name, e.g. Mumbai"
+             aria-label="City name" autocomplete="off">
+      <datalist id="cityList"></datalist>
+      <button type="submit">Search</button>
+    </form>
+
+    <p id="message" role="status"></p>
+
+    <section id="result" class="hidden">
+      <div id="current" class="card"></div>
+      <h2 id="forecast-title">5-Day Forecast</h2>
+      <div id="forecast"></div>
+    </section>
+  </main>
+
+  <script>
+    // Mock weather data (temperatures in Celsius)
+    // forecast entries: [condition, high, low]
+    const weatherData = [
+      { city: "Mumbai", country: "India", temp: 29, condition: "Sunny", humidity: 62, wind: 12,
+        forecast: [["Sunny", 32, 23], ["Sunny", 33, 23], ["Cloudy", 31, 24], ["Cloudy", 31, 23], ["Sunny", 32, 22]] },
+      { city: "Delhi", country: "India", temp: 19, condition: "Foggy", humidity: 70, wind: 6,
+        forecast: [["Foggy", 24, 11], ["Foggy", 23, 11], ["Sunny", 24, 10], ["Sunny", 25, 10], ["Cloudy", 23, 12]] },
+      { city: "Bengaluru", country: "India", temp: 23, condition: "Cloudy", humidity: 68, wind: 10,
+        forecast: [["Cloudy", 26, 18], ["Rainy", 24, 18], ["Cloudy", 25, 17], ["Sunny", 27, 17], ["Sunny", 27, 16]] },
+      { city: "Chennai", country: "India", temp: 27, condition: "Rainy", humidity: 82, wind: 18,
+        forecast: [["Rainy", 28, 24], ["Stormy", 27, 23], ["Rainy", 28, 23], ["Cloudy", 29, 23], ["Sunny", 30, 22]] },
+      { city: "Kolkata", country: "India", temp: 23, condition: "Sunny", humidity: 60, wind: 7,
+        forecast: [["Sunny", 27, 17], ["Sunny", 27, 16], ["Foggy", 26, 16], ["Cloudy", 26, 17], ["Sunny", 27, 16]] },
+      { city: "London", country: "UK", temp: 8, condition: "Rainy", humidity: 85, wind: 22,
+        forecast: [["Rainy", 10, 6], ["Cloudy", 9, 4], ["Cloudy", 8, 3], ["Rainy", 11, 7], ["Stormy", 10, 5]] },
+      { city: "New York", country: "USA", temp: 4, condition: "Cloudy", humidity: 55, wind: 19,
+        forecast: [["Cloudy", 6, 1], ["Sunny", 5, -1], ["Snowy", 1, -3], ["Snowy", 0, -4], ["Sunny", 4, -2]] }
+    ];
+
+    const icons = {
+      Sunny: "☀️", Cloudy: "☁️", Rainy: "🌧️",
+      Stormy: "⛈️", Foggy: "🌫️", Snowy: "❄️"
+    };
+
+    const form = document.getElementById("searchForm");
+    const input = document.getElementById("cityInput");
+    const message = document.getElementById("message");
+    const result = document.getElementById("result");
+    const current = document.getElementById("current");
+    const forecastBox = document.getElementById("forecast");
+    const cityList = document.getElementById("cityList");
+
+    let selectedCity = null;
+    let useCelsius = true;
+
+    // Create an element with a class and text
+    function createElement(tag, text, className) {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    function formatTemp(celsius) {
+      return useCelsius
+        ? celsius + "°C"
+        : Math.round(celsius * 9 / 5 + 32) + "°F";
+    }
+
+    function dayName(offset) {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    function showCurrent(data) {
+      current.innerHTML = "";
+
+      const details = createElement("div", "", "details");
+      details.append(
+        createElement("span", "💧 Humidity: " + data.humidity + "%"),
+        createElement("span", "💨 Wind: " + data.wind + " km/h")
+      );
+
+      const unitButton = createElement("button", useCelsius ? "Show in °F" : "Show in °C");
+      unitButton.id = "unitBtn";
+      unitButton.type = "button";
+      unitButton.addEventListener("click", () => {
+        useCelsius = !useCelsius;
+        showWeather(selectedCity);
+      });
+
+      current.append(
+        createElement("h2", data.city + ", " + data.country),
+        createElement("div", icons[data.condition], "big-icon"),
+        createElement("div", formatTemp(data.temp), "big-temp"),
+        createElement("p", data.condition),
+        details,
+        unitButton
+      );
+    }
+
+    function showForecast(data) {
+      forecastBox.innerHTML = "";
+
+      data.forecast.forEach(([condition, high, low], index) => {
+        const card = createElement("article", "", "card day");
+        card.append(
+          createElement("h3", dayName(index + 1)),
+          createElement("div", icons[condition], "icon"),
+          createElement("p", condition),
+          createElement("p", "High: " + formatTemp(high)),
+          createElement("p", "Low: " + formatTemp(low))
+        );
+        forecastBox.appendChild(card);
+      });
+    }
+
+    function showWeather(data) {
+      selectedCity = data;
+      showCurrent(data);
+      showForecast(data);
+      result.classList.remove("hidden");
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = input.value.trim().toLowerCase();
+      const match = weatherData.find(item => item.city.toLowerCase() === name);
+
+      if (match) {
+        message.textContent = "";
+        showWeather(match);
+        return;
+      }
+
+      result.classList.add("hidden");
+      message.textContent = name
+        ? "City not found. Try: " + weatherData.map(item => item.city).join(", ")
+        : "Please enter a city name.";
+    });
+
+    // Fill the suggestion list and show a default city
+    weatherData.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.city;
+      cityList.appendChild(option);
+    });
+
+    showWeather(weatherData[0]);
+  </script>
+</body>
+</html>
