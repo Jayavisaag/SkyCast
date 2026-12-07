@@ -1,6 +1,6 @@
 # 🌤️ SkyCast — Live Weather & AI Assistant
 
-SkyCast is a single-file, zero-dependency live weather web application powered by [Open-Meteo](https://open-meteo.com/) and an optional local AI assistant running via [Ollama](https://ollama.com/).
+SkyCast is a single-file, zero-dependency live weather web application powered by [Open-Meteo](https://open-meteo.com/) and an optional local LLM assistant.
 
 ## ✨ Features
 
@@ -11,7 +11,7 @@ SkyCast is a single-file, zero-dependency live weather web application powered b
 - **Dynamic Themes & Weather FX:** Adaptive background gradients and HTML5 Canvas particle animations (rain, snow, and twinkling night stars) that respect `prefers-reduced-motion`.
 - **Search, Geolocation & Favorites:** Autocomplete city search with keyboard navigation, one-click browser geolocation, saved city chips, and persistent `°C` / `°F` preferences via `localStorage`.
 - **Auto-Refresh:** Automatically refreshes weather data every 10 minutes.
-- **🤖 SkyCast AI Assistant:** A slide-out AI chat panel powered by a local Ollama model (`SkyCast:4b`) that streams answers grounded in live Open-Meteo data. It can extract city names from your questions, fetch their live weather on the fly, compare locations, and update the main dashboard automatically.
+- **🤖 SkyCast AI Assistant:** A slide-out AI chat panel powered by a local LLM (`SkyCast:4b`) that streams answers grounded in live Open-Meteo data. It can extract city names from your questions, fetch their live weather on the fly, compare locations, and update the main dashboard automatically.
 
 ## 🚀 Getting Started
 
